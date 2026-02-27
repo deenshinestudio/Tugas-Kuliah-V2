@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RPL Anak Emas - Task Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        poppins: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            200: '#ddd6fe',
+                            300: '#c4b5fd',
+                            400: '#a78bfa',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                            800: '#5b21b6',
+                            900: '#4c1d95',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="manifest" href="manifest.json">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('Service Worker Registered!', reg))
+                    .catch(err => console.error('Service Worker Registration Failed.', err));
+            });
+        }
+    </script>
+</head>
+
+<body
+    class="bg-[#f0f2f5] text-slate-800 font-poppins antialiased h-screen w-screen overflow-hidden flex flex-col md:flex-row">
+
+    <div id="app" class="flex-1 w-full relative flex flex-col md:flex-row h-full">
+
+        <!-- Sidebar / Bottom Nav (Only visible on Dashboard/Admin views) -->
+        <nav id="main-nav"
+            class="hidden z-40 bg-brand-700 text-white md:w-24 md:h-full md:rounded-r-3xl md:flex md:flex-col items-center py-6 fixed bottom-0 w-full h-16 md:static rounded-t-2xl md:rounded-none shadow-[0_-4px_20px_rgba(0,0,0,0.1)] md:shadow-[4px_0_20px_rgba(0,0,0,0.1)] flex-row justify-around md:justify-start gap-8">
+
+            <!-- Nav Item: Home -->
+            <button
+                class="nav-item flex flex-col items-center gap-1 active text-brand-100 hover:text-white transition-colors"
+                data-target="view-dashboard">
+                <svg class="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+                    </path>
+                </svg>
+                <span class="text-[9px] font-semibold tracking-wider uppercase md:mt-1">Home</span>
+            </button>
+
+            <!-- Nav Item: Admin -->
+            <button id="nav-btn-admin"
+                class="nav-item flex flex-col items-center gap-1 text-brand-200/50 hover:text-white transition-colors hidden"
+                data-target="view-admin">
+                <svg class="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
+                    </path>
+                </svg>
+                <span class="text-[9px] font-semibold tracking-wider uppercase md:mt-1">Admin</span>
+            </button>
+
+            <div class="md:mt-auto"></div>
+
+            <!-- Nav Item: Logout -->
+            <button id="nav-btn-logout"
+                class="nav-item flex flex-col items-center gap-1 text-brand-200/50 hover:text-white transition-colors">
+                <svg class="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">
+                    </path>
+                </svg>
+                <span class="text-[9px] font-semibold tracking-wider uppercase md:mt-1">Log Out</span>
+            </button>
+
+        </nav>
+
+        <!-- Workspace Area -->
+        <div class="flex-1 relative overflow-hidden flex flex-col" id="workspace">
+
+            <!-- ================= LOGIN VIEW ================= -->
+            <div id="view-login"
+                class="view absolute inset-0 flex flex-col items-center justify-center p-6 bg-[#f0f2f5] z-30 overflow-y-auto">
+                <div
+                    class="w-full max-w-sm bg-white p-8 rounded-[32px] text-center shadow-[0_10px_40px_rgba(0,0,0,0.08)] relative border border-slate-100">
+                    <div
+                        class="absolute -top-12 -right-6 w-32 h-32 bg-brand-100 rounded-full blur-3xl opacity-60 pointer-events-none">
+                    </div>
+                    <div
+                        class="absolute -bottom-8 -left-8 w-32 h-32 bg-blue-50 rounded-full blur-3xl opacity-60 pointer-events-none">
+                    </div>
+
+                    <div class="relative z-10 flex flex-col items-center">
+                        <div
+                            class="w-20 h-20 bg-brand-50 rounded-2xl flex items-center justify-center text-brand-500 mb-6 shadow-sm border border-brand-100">
+                            <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253">
+                                </path>
+                            </svg>
+                        </div>
+
+                        <h1 class="text-2xl font-bold mb-1 tracking-tight text-slate-800">RPL Anak Emas</h1>
+                        <p class="text-[11px] text-slate-500 mb-8 font-medium uppercase tracking-wider">Smart Academic
+                            Task Manager</p>
+
+                        <form id="login-form" class="space-y-4 text-left w-full">
+                            <div>
+                                <label
+                                    class="block text-[11px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Nama
+                                    Lengkap</label>
+                                <input type="text" id="login-nama" required
+                                    class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition-all text-sm font-medium"
+                                    placeholder="Masukkan nama Anda...">
+                            </div>
+                            <div>
+                                <label
+                                    class="block text-[11px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">NIM</label>
+                                <input type="text" id="login-nim" required
+                                    class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition-all text-sm font-medium"
+                                    placeholder="Contoh: G00012345">
+                            </div>
+                            <button type="submit" id="login-submit-btn"
+                                class="w-full bg-brand-600 hover:bg-brand-500 text-white font-bold py-3.5 px-4 rounded-2xl shadow-[0_8px_20px_rgba(124,58,237,0.3)] transition-all transform active:scale-95 mt-4">
+                                Masuk
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <p class="text-[11px] font-bold text-slate-400 mt-8 tracking-wide">@deenshinestudio</p>
+            </div>
+
+            <!-- ================= ONBOARDING VIEW ================= -->
+            <div id="view-onboarding"
+                class="view absolute inset-0 flex flex-col bg-[#f0f2f5] hidden z-20 overflow-hidden">
+                <div class="flex-1 overflow-y-auto px-6 pb-32 md:px-12 lg:px-24">
+                    <div class="sticky top-0 bg-[#f0f2f5]/95 backdrop-blur-md pt-8 pb-4 z-10">
+                        <div class="flex items-center gap-3 mb-4">
+                            <button id="btn-back-login"
+                                class="w-10 h-10 rounded-full bg-white flex items-center justify-center border border-slate-200 hover:bg-slate-50 transition-all text-slate-600 shadow-sm">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                        d="M15 19l-7-7 7-7"></path>
+                                </svg>
+                            </button>
+                            <div>
+                                <h2 class="text-xl font-bold text-slate-800 leading-tight">Pilih Mata Kuliah</h2>
+                                <p class="text-slate-500 text-[11px] font-medium mt-0.5">Pilih mata kuliah Anda semester
+                                    ini.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex space-x-2 bg-white p-1.5 rounded-2xl border border-slate-100 shadow-sm">
+                            <button id="tab-odd"
+                                class="flex-1 py-2 text-xs font-bold rounded-xl bg-brand-100 text-brand-700 shadow-sm transition-all">Ganjil</button>
+                            <button id="tab-even"
+                                class="flex-1 py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-all">Genap</button>
+                        </div>
+                    </div>
+
+                    <div id="course-list" class="space-y-2 mt-2">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <div
+                    class="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-white via-white/90 to-transparent flex flex-col items-center">
+                    <button id="btn-save-courses"
+                        class="w-full md:w-96 block bg-brand-600 hover:bg-brand-500 text-white font-bold py-4 rounded-2xl shadow-[0_10px_30px_rgba(124,58,237,0.3)] disabled:opacity-50 disabled:cursor-not-allowed transition-all transform active:scale-95 text-sm tracking-wide">
+                        Simpan & Lanjutkan <span id="course-count"
+                            class="ml-1.5 bg-white/20 px-2.5 py-1 rounded-lg text-[10px]">0</span>
+                    </button>
+                    <p class="text-[10px] font-bold text-slate-400 mt-4 tracking-wide">@deenshinestudio</p>
+                </div>
+            </div>
+
+            <!-- ================= DASHBOARD VIEW ================= -->
+            <div id="view-dashboard"
+                class="view absolute inset-0 flex flex-col bg-[#f0f2f5] hidden z-10 overflow-hidden">
+
+                <!-- Header Section -->
+                <header class="p-6 md:p-8 pt-8 pb-4 relative z-10 shrink-0">
+                    <div class="flex justify-between items-center mb-6">
+                        <div class="flex items-center gap-3">
+                            <button id="btn-back-onboarding"
+                                class="w-10 h-10 rounded-full bg-white flex items-center justify-center border border-slate-200 hover:bg-slate-50 transition-all text-slate-600 shadow-sm">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                        d="M15 19l-7-7 7-7"></path>
+                                </svg>
+                            </button>
+                            <div>
+                                <h1 class="text-2xl font-bold text-slate-800 leading-tight flex items-center gap-2">
+                                    Welcome, <span id="profile-name" class="text-brand-600">Amalia</span>
+                                </h1>
+                                <p class="text-[11px] text-slate-500 font-medium">Have a productive day!</p>
+                            </div>
+                        </div>
+
+                        <!-- Reminder Notification Bell -->
+                        <button id="btn-reminder"
+                            class="relative p-2 text-slate-400 hover:text-brand-500 transition-colors bg-white rounded-full shadow-sm border border-slate-100 w-10 h-10 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9">
+                                </path>
+                            </svg>
+                            <!-- Notification Dot (Will be toggled by JS) -->
+                            <span id="notif-dot"
+                                class="absolute top-2 right-2.5 w-2 h-2 bg-red-500 border border-white rounded-full hidden"></span>
+                        </button>
+                    </div>
+
+                    <!-- Progress Widget (Styled like Reference Image Status Cards) -->
+                    <div
+                        class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Status Tugas
+                            </h3>
+                            <p class="text-sm font-semibold text-slate-700">Tingkat Penyelesaian</p>
+                        </div>
+                        <div class="relative w-16 h-16 mr-2">
+                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                                <!-- Outer Track -->
+                                <path class="text-slate-100"
+                                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                    fill="none" stroke="currentColor" stroke-width="3.5"></path>
+                                <!-- Inner Track with dashes styling to replicate reference -->
+                                <path id="progress-ring" class="text-brand-500 drop-shadow-md"
+                                    stroke-dasharray="100, 100" stroke-dashoffset="100"
+                                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                    fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"
+                                    style="transition: stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1);"></path>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center text-[14px] font-bold text-slate-800"
+                                id="progress-text">0%</div>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- Filters -->
+                <div class="px-6 md:px-8 py-2 flex gap-2 overflow-x-auto no-scrollbar z-10 shrink-0">
+                    <button class="filter-chip active" data-filter="all">Semua</button>
+                    <button class="filter-chip" data-filter="Mandiri">Mandiri</button>
+                    <button class="filter-chip" data-filter="Kelompok">Kelompok</button>
+                    <button class="filter-chip" data-filter="Global">Global</button>
+                </div>
+
+                <!-- Task List -->
+                <main class="flex-1 overflow-y-auto px-6 md:px-8 relative z-0 pb-24 md:pb-8 pt-4" id="task-container">
+                    <!-- Rendered via JS -->
+                </main>
+
+                <!-- Add FAB -->
+                <button id="btn-add-task"
+                    class="absolute bottom-20 md:bottom-8 right-6 w-14 h-14 bg-brand-600 rounded-full flex items-center justify-center shadow-[0_8px_20px_rgba(124,58,237,0.4)] transform hover:-translate-y-1 active:scale-95 transition-all z-20 text-white">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- ================= ADMIN VIEW (NEW) ================= -->
+            <div id="view-admin" class="view absolute inset-0 flex flex-col bg-[#f0f2f5] hidden z-20 overflow-hidden">
+                <!-- Header -->
+                <header
+                    class="p-6 md:p-8 pt-8 pb-4 relative z-10 shrink-0 bg-white shadow-sm flex justify-between items-center rounded-b-3xl">
+                    <div>
+                        <h1 class="text-2xl font-bold text-slate-800 leading-tight">Admin Panel</h1>
+                        <p class="text-[11px] text-slate-500 font-medium tracking-wide">Manage Global Tasks</p>
+                    </div>
+                    <button id="btn-add-global"
+                        class="bg-brand-100 text-brand-700 px-4 py-2 rounded-xl text-xs font-bold hover:bg-brand-200 transition-colors flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4">
+                            </path>
+                        </svg> Global
+                    </button>
+                </header>
+
+                <main class="flex-1 overflow-y-auto px-6 md:px-8 relative z-0 pb-24 md:pb-8 pt-6"
+                    id="admin-task-container">
+                    <!-- Rendered via JS -->
+                </main>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add Task Modal -->
+    <div id="modal-add-task"
+        class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm hidden items-end sm:items-center justify-center opacity-0 transition-opacity duration-300">
+        <div class="bg-white border text-left border-slate-100 w-full sm:max-w-md rounded-t-[32px] sm:rounded-[32px] p-6 sm:p-8 transform transition-transform translate-y-full sm:translate-y-0 duration-300 shadow-[0_-10px_40px_rgba(0,0,0,0.1)] pb-10 sm:pb-8"
+            id="modal-content">
+            <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-6 sm:hidden"></div>
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-slate-800" id="modal-title">Tambah Tugas</h3>
+                <button
+                    class="close-modal w-8 h-8 flex items-center justify-center rounded-full bg-slate-50 text-slate-400 hover:text-slate-600 hover:bg-slate-100 border border-slate-200 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                            d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="form-add-task" class="space-y-4">
+                <input type="hidden" id="task-id">
+                <input type="hidden" id="task-is-global" value="false">
+
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Mata
+                        Kuliah</label>
+                    <div class="relative">
+                        <select id="task-matkul" required
+                            class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-slate-700 appearance-none focus:ring-2 focus:ring-brand-100 focus:border-brand-500 text-sm font-medium">
+                            <!-- JS Populated -->
+                        </select>
+                        <div
+                            class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-slate-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Judul
+                        Tugas</label>
+                    <input type="text" id="task-judul" required
+                        class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-slate-700 focus:ring-2 focus:ring-brand-100 focus:border-brand-500 text-sm font-medium placeholder-slate-400"
+                        placeholder="Misal: Makalah BAB 1">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div id="jenis-container">
+                        <label
+                            class="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Jenis</label>
+                        <div class="flex bg-slate-50 rounded-2xl p-1 border border-slate-200 relative h-[46px]">
+                            <button type="button"
+                                class="type-toggle active flex-1 text-xs font-bold rounded-xl relative z-10 text-brand-700"
+                                data-type="Mandiri">Mandiri</button>
+                            <button type="button"
+                                class="type-toggle flex-1 text-xs font-bold rounded-xl text-slate-400 hover:text-slate-600 relative z-10"
+                                data-type="Kelompok">Klp</button>
+                            <div class="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-white border border-slate-200 rounded-xl transition-transform duration-300 shadow-sm"
+                                id="type-bg"></div>
+                        </div>
+                        <input type="hidden" id="task-jenis" value="Mandiri">
+                    </div>
+                    <div>
+                        <label
+                            class="block text-[10px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">Deadline</label>
+                        <input type="date" id="task-deadline" required
+                            class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-slate-700 focus:ring-2 focus:ring-brand-100 focus:border-brand-500 text-sm font-medium h-[46px]">
+                    </div>
+                </div>
+                <button type="submit"
+                    class="w-full mt-6 bg-brand-600 hover:bg-brand-500 text-white font-bold py-3.5 rounded-2xl shadow-[0_8px_20px_rgba(124,58,237,0.3)] active:scale-95 transition-all text-sm tracking-wide">
+                    Simpan Tugas
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/supabase.js"></script>
+    <script src="js/courses.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
