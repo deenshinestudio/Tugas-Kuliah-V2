@@ -1,4 +1,7 @@
-// Curriculum Data Array grouped by Semesters
+// =============================================
+// RPL Anak Emas - Course Data & Selection Logic
+// =============================================
+
 const COURSES_DATA = {
     ganjil: [
         {
@@ -38,7 +41,7 @@ const COURSES_DATA = {
     ]
 };
 
-let selectedCourseNames = new Set(); // Store names directly instead of IDs since they are unique string names
+let selectedCourseNames = new Set();
 
 function renderCourses(type = 'ganjil') {
     const container = document.getElementById('course-list');
@@ -47,68 +50,68 @@ function renderCourses(type = 'ganjil') {
     const groups = COURSES_DATA[type];
 
     groups.forEach(group => {
-        // Render Semester Header
-        const header = document.createElement('h3');
-        header.className = 'text-sm font-bold text-slate-700 mt-6 mb-3 px-1 border-b border-slate-200 pb-2';
-        header.textContent = `Semester ${group.semester}`;
+        // Semester Header
+        const header = document.createElement('div');
+        header.style.cssText = 'font-size:12px;font-weight:800;color:#7C3AED;text-transform:uppercase;letter-spacing:0.1em;margin:20px 0 10px;padding:0 2px;display:flex;align-items:center;gap:8px;';
+        header.innerHTML = `
+            <span style="flex:0 0 auto;">Semester ${group.semester}</span>
+            <div style="flex:1;height:1px;background:linear-gradient(to right,#EDE9FE,transparent);"></div>`;
         container.appendChild(header);
-
-        // Render course chips/cards
-        const grid = document.createElement('div');
-        grid.className = 'grid grid-cols-1 gap-3';
 
         group.list.forEach(courseName => {
             const isSelected = selectedCourseNames.has(courseName);
+            const card = document.createElement('div');
+            card.style.cssText = `
+                display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;
+                background:${isSelected ? '#F5F3FF' : '#fff'};
+                border:1.5px solid ${isSelected ? '#7C3AED' : '#F0EBFF'};
+                cursor:pointer;margin-bottom:8px;transition:all 0.15s;
+                box-shadow:${isSelected ? '0 4px 14px rgba(124,58,237,0.12)' : '0 1px 4px rgba(0,0,0,0.04)'};`;
 
-            const div = document.createElement('div');
-            div.className = `p-4 rounded-2xl flex items-center justify-between cursor-pointer transition-all border shadow-sm ${isSelected
-                    ? 'bg-purple-50 border-purple-300 shadow-[0_4px_12px_rgba(168,85,247,0.1)]'
-                    : 'bg-white border-slate-100 hover:border-purple-200 hover:shadow-md'
-                }`;
+            card.innerHTML = `
+                <div style="width:36px;height:36px;border-radius:10px;background:${isSelected ? 'linear-gradient(135deg,#7C3AED,#A78BFA)' : '#F5F3FF'};display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.15s;">
+                    <svg width="18" height="18" fill="none" stroke="${isSelected ? 'white' : '#A78BFA'}" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                    </svg>
+                </div>
+                <div style="flex:1;min-width:0;">
+                    <p style="font-size:13px;font-weight:${isSelected ? '700' : '600'};color:${isSelected ? '#4C1D95' : '#374151'};line-height:1.35;">${courseName}</p>
+                    <p style="font-size:10px;color:#A78BFA;font-weight:600;margin-top:2px;">IQT UMS</p>
+                </div>
+                <div style="width:22px;height:22px;border-radius:7px;border:2px solid ${isSelected ? '#7C3AED' : '#D1D5DB'};background:${isSelected ? '#7C3AED' : 'transparent'};display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.15s;">
+                    ${isSelected ? `<svg width="12" height="12" fill="none" stroke="white" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
+                </div>`;
 
-            div.innerHTML = `
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${isSelected ? 'bg-purple-500 text-white' : 'bg-slate-100 text-slate-400'}">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-          </div>
-          <div>
-            <h4 class="font-medium text-sm ${isSelected ? 'text-purple-900' : 'text-slate-700'}">${courseName}</h4>
-            <p class="text-[10px] text-slate-500 mt-0.5">IQT UMS</p>
-          </div>
-        </div>
-        <div class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${isSelected ? 'border-purple-500 bg-purple-500' : 'border-slate-300 bg-white'
-                }">
-          ${isSelected ? '<svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>' : ''}
-        </div>
-      `;
-
-            div.addEventListener('click', () => {
-                if (isSelected) {
+            card.addEventListener('click', () => {
+                if (selectedCourseNames.has(courseName)) {
                     selectedCourseNames.delete(courseName);
                 } else {
                     selectedCourseNames.add(courseName);
                 }
                 updateCourseCounter();
-                renderCourses(type); // Re-render to update classes
+                renderCourses(type);
             });
 
-            grid.appendChild(div);
+            container.appendChild(card);
         });
-
-        container.appendChild(grid);
     });
 }
 
 function updateCourseCounter() {
     const count = selectedCourseNames.size;
-    document.getElementById('course-count').textContent = count;
+    const countEl = document.getElementById('course-count');
+    if (countEl) countEl.textContent = count;
+
     const btn = document.getElementById('btn-save-courses');
+    if (!btn) return;
     if (count === 0) {
         btn.disabled = true;
-        btn.classList.add('opacity-50', 'cursor-not-allowed');
+        btn.style.opacity = '0.5';
+        btn.style.cursor = 'not-allowed';
     } else {
         btn.disabled = false;
-        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+        btn.style.opacity = '1';
+        btn.style.cursor = 'pointer';
     }
 }
 
